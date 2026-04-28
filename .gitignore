@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# uv
+# (uv.lock IS committed)
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+
+# Temporal
+*.db
+
+# Wizard state (created at runtime)
+.claude/scaffold/state.json
+
+# Local env overrides
+cloud.env
+*.local.env
