@@ -28,5 +28,6 @@ Thumbs.db
 .claude/scaffold/state.json
 
 # Local env overrides
+.env
 cloud.env
 *.local.env

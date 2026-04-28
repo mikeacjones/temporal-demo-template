@@ -135,17 +135,18 @@ Thumbs.db
 .claude/scaffold/state.json
 
 # Local env overrides
+.env
 cloud.env
 *.local.env
 ```
 
 - [ ] **Step 2: Create root workspace `pyproject.toml`**
 
-Note: the workspace name uses `{{slug}}` so wizard substitution renames it later. Members are concrete paths.
+Note: the workspace name is a static, valid PEP 508 name. The workspace root is internal coordination only — never published, never imported — so it doesn't need to track the architect's slug. Only the `description` field uses a placeholder.
 
 ```toml
 [project]
-name = "{{slug}}-workspace"
+name = "temporal-demo-template-workspace"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "{{display_name}} workspace"
@@ -180,8 +181,10 @@ dev = [
       "Bash(git log:*)",
       "Bash(git init)",
       "Bash(git checkout:*)",
+      "Bash(git remote:*)",
       "Bash(curl:*)",
       "Bash(./scripts/start.sh:*)",
+      "Bash(chmod:*)",
       "Bash(rm:*)",
       "Bash(mv:*)",
       "Bash(cp:*)",
