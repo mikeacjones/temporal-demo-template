@@ -59,14 +59,11 @@ async def get_temporal_client():
                 key = f.read()
             kwargs["tls"] = TLSConfig(client_cert=cert, client_private_key=key)
 
-        # Encryption codec (optional — set {{APP_PREFIX}}_ENCRYPT=1 to enable)
-        if os.environ.get("{{APP_PREFIX}}_ENCRYPT", "") == "1":
-            from temporalio.converter import DataConverter
-            from ..codec import EncryptionCodec
-
-            kwargs["data_converter"] = DataConverter(
-                payload_codec=EncryptionCodec()
-            )
+        # Note: payload encryption codec is wired in the worker (see
+        # workflows/python/src/{{workflows_pkg}}/worker.py), not here. The
+        # backend talks to Temporal at the API surface (start workflow,
+        # query, signal) where payloads are not encrypted; activity
+        # input/output is what the codec covers.
 
         _temporal_client = await Client.connect(**kwargs)
     return _temporal_client
