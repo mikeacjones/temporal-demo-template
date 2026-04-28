@@ -21,17 +21,26 @@ export default function App() {
     presentation_mode: "simple",
   });
 
+  const [startError, setStartError] = useState<string | null>(null);
+
   const { events, finalStatus, reset } = useSSE(workflowId);
 
   async function startWorkflow() {
-    const resp = await fetch("/api/workflows", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ payload, scenario: settings.scenario }),
-    });
-    const data = await resp.json();
-    setWorkflowId(data.workflow_id);
-    setScreen("tracker");
+    setStartError(null);
+    try {
+      const resp = await fetch("/api/workflows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload, scenario: settings.scenario }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (!data.workflow_id) throw new Error("Missing workflow_id in response");
+      setWorkflowId(data.workflow_id);
+      setScreen("tracker");
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : "Failed to start workflow");
+    }
   }
 
   function handleDone() {
@@ -67,12 +76,21 @@ export default function App() {
           {screen === "review" && (
             <ReviewScreen
               payload={payload}
-              onBack={() => setScreen("start")}
+              onBack={() => {
+                setStartError(null);
+                setScreen("start");
+              }}
               onConfirm={startWorkflow}
+              error={startError}
             />
           )}
           {screen === "tracker" && workflowId && (
-            <TrackerScreen workflowId={workflowId} onDone={handleDone} />
+            <TrackerScreen
+              workflowId={workflowId}
+              events={events}
+              finalStatus={finalStatus}
+              onDone={handleDone}
+            />
           )}
         </PhoneFrame>
       </section>

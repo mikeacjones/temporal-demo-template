@@ -1,12 +1,13 @@
-import { useSSE } from "../../hooks/useSSE";
+import type { WorkflowEvent } from "../../types";
 
 type Props = {
   workflowId: string;
+  events: WorkflowEvent[];
+  finalStatus: string | null;
   onDone: () => void;
 };
 
-export function TrackerScreen({ workflowId, onDone }: Props) {
-  const { events, finalStatus } = useSSE(workflowId);
+export function TrackerScreen({ workflowId, events, finalStatus, onDone }: Props) {
 
   return (
     <div className="flex flex-col h-full p-6 gap-4">
