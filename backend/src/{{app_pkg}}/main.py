@@ -6,7 +6,7 @@ import uvicorn
 
 
 def run() -> None:
-    """Entry point for `uv run --package temporal-demo-template-backend server`."""
+    """Entry point — `uv run --package temporal-demo-template-backend server`."""
     reload = os.environ.get("{{APP_PREFIX}}_RELOAD", "1") == "1"
     uvicorn.run(
         "{{app_pkg}}.api.routes:app",
