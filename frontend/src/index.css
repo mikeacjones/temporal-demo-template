@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  /* wizard: Phase 4 substitutes the hex below with the architect's
-     chosen brand color. Keep the marker comment intact. */
-  --accent: #3b82f6; /* {{accent_color}} */
+  /* wizard: Phase 4 substitutes {{accent_color}} with the architect's
+     chosen brand color (default: blue, #3b82f6). */
+  --accent: {{accent_color}};
 }
 
 body {

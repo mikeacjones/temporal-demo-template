@@ -70,10 +70,10 @@ async def event_stream(workflow_id: str):
             status = event.get("status")
 
             # Terminal states: end the stream
-            if status == "done":
+            if status == "completed":
                 yield {
                     "event": "workflow_complete",
-                    "data": json.dumps({"final_status": "done"}),
+                    "data": json.dumps({"final_status": "completed"}),
                 }
                 event_queues.pop(workflow_id, None)
                 return

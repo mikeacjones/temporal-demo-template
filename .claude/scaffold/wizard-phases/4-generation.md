@@ -14,7 +14,7 @@ captured in Phase 1. Use the Edit tool. Files to scan:
   `.Dockerfile`, `.yml`, `.md`, `Dockerfile`, `nginx.conf` in the tree.
 - Skip `.claude/scaffold/`, `node_modules/`, `.venv/`, `dist/`, `.git/`.
 
-Tokens (case-sensitive):
+Tokens (case-sensitive) — every token below is captured in Phase 1's intent fields except `accent_color` (see note below):
 - `{{display_name}}` → e.g., "Claims Processing Demo"
 - `{{tagline}}` → the one-line pitch
 - `{{slug}}` → e.g., "claims-demo"
@@ -22,7 +22,7 @@ Tokens (case-sensitive):
 - `{{workflows_pkg}}` → e.g., "claims_workflows"
 - `{{task_queue}}` → e.g., "Claims"
 - `{{APP_PREFIX}}` → e.g., "CLAIMS"
-- `{{accent_color}}` → e.g., "#3b82f6"
+- `{{accent_color}}` → e.g., "#3b82f6" — if state.json has no `accent_color`, ask the architect: "Brand accent color (hex)? Default `#3b82f6` (blue)." Default to `#3b82f6` if they press Enter, then save it to state.json before substituting.
 
 After substitution, also rename the package directories:
 - `mv backend/src/{{app_pkg}}` → `mv backend/src/<actual_app_pkg>`
@@ -154,7 +154,7 @@ uv lock
 Grep for any remaining `{{` placeholders:
 
 ```bash
-grep -r "{{" --include="*.py" --include="*.ts" --include="*.tsx" --include="*.toml" --include="*.json" --include="*.md" --include="*.sh" --include="*.yml" --include="*.html" --include="*.css" --include="Dockerfile" --include="nginx.conf" . | grep -v ".claude/scaffold/" | grep -v "node_modules/" | grep -v ".venv/" || echo "no placeholders remain"
+grep -r "{{" --include="*.py" --include="*.ts" --include="*.tsx" --include="*.toml" --include="*.json" --include="*.md" --include="*.sh" --include="*.yml" --include="*.html" --include="*.css" --include="*.Dockerfile" --include="Dockerfile" --include="nginx.conf" . | grep -v ".claude/scaffold/" | grep -v "node_modules/" | grep -v ".venv/" | grep -v "PhoneFrame.tsx" || echo "no placeholders remain"
 ```
 
 Expected: `no placeholders remain`. If anything appears, fix and re-grep.
