@@ -13,5 +13,5 @@ COPY workflows/python/ workflows/python/
 # Install dependencies
 RUN uv sync --frozen --no-dev
 
-# BANKING_BACKEND_URL is set in docker-compose.yml
+# {{APP_PREFIX}}_BACKEND_URL is set in docker-compose.yml
 CMD ["uv", "run", "--package", "temporal-demo-template-workflows", "worker"]

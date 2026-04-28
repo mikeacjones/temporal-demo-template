@@ -14,7 +14,7 @@ COPY workflows/python/ workflows/python/
 RUN uv sync --frozen --no-dev
 
 # No hot reload in Docker
-ENV BANKING_RELOAD=0
+ENV {{APP_PREFIX}}_RELOAD=0
 
 EXPOSE 8000
 
