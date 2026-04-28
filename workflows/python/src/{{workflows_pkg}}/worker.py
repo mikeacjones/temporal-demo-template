@@ -11,6 +11,7 @@ from temporalio.worker import Worker
 
 from .activities import GenericActivities
 from .workflow import GenericWorkflow
+from .workflow_scenarios import GenericWorkflowScenarios
 
 
 async def build_client() -> Client:
@@ -70,11 +71,9 @@ async def run_worker(client: Client | None = None) -> None:
     worker = Worker(
         client,
         task_queue=task_queue,
-        # wizard: when Task 8's workflow_scenarios.py lands, add the import
-        #   from .workflow_scenarios import GenericWorkflowScenarios
-        # at the top of this file, then append GenericWorkflowScenarios to
-        # the workflows list below. Banking's worker registers both classes.
-        workflows=[GenericWorkflow],
+        # GenericWorkflowScenarios uses @workflow.defn(dynamic=True) to route
+        # to scenario-specific behavior based on workflow type name.
+        workflows=[GenericWorkflow, GenericWorkflowScenarios],
         activities=[activities.do_step],
     )
     print(f"Worker started, listening on task queue: {task_queue}")
