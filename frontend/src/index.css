@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+:root {
+  /* wizard: Phase 4 substitutes {{accent_color}} with the architect's
+     chosen brand color (default: blue, #3b82f6). */
+  --accent: {{accent_color}};
+}
+
+body {
+  margin: 0;
+  background: #111827;
+  color: #f3f4f6;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+}

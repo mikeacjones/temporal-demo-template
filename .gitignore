@@ -1,0 +1,67 @@
+# ----------------------------------------------------------------------------
+# Python
+# ----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg
+*.egg-info/
+.venv/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Test coverage
+.coverage
+coverage/
+htmlcov/
+
+# uv: uv.lock IS committed for reproducible installs.
+
+# ----------------------------------------------------------------------------
+# Node / TypeScript
+# ----------------------------------------------------------------------------
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+# package-lock.json IS committed for reproducible installs.
+
+# ----------------------------------------------------------------------------
+# Temporal dev server databases
+# ----------------------------------------------------------------------------
+*.db
+
+# ----------------------------------------------------------------------------
+# Claude Code
+# ----------------------------------------------------------------------------
+# settings.json is shared (committed); settings.local.json is personal.
+.claude/settings.local.json
+# Worktree directories are local-only; never tracked in the repo.
+.claude/worktrees/
+# Wizard state (created at runtime by /scaffold).
+.claude/scaffold/state.json
+
+# ----------------------------------------------------------------------------
+# Local environment overrides
+# ----------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+cloud.env
+*.local.env
+
+# ----------------------------------------------------------------------------
+# Editors
+# ----------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ----------------------------------------------------------------------------
+# OS
+# ----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db

@@ -135,17 +135,18 @@ Thumbs.db
 .claude/scaffold/state.json
 
 # Local env overrides
+.env
 cloud.env
 *.local.env
 ```
 
 - [ ] **Step 2: Create root workspace `pyproject.toml`**
 
-Note: the workspace name uses `{{slug}}` so wizard substitution renames it later. Members are concrete paths.
+Note: the workspace name is a static, valid PEP 508 name. The workspace root is internal coordination only — never published, never imported — so it doesn't need to track the architect's slug. Only the `description` field uses a placeholder.
 
 ```toml
 [project]
-name = "{{slug}}-workspace"
+name = "temporal-demo-template-workspace"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "{{display_name}} workspace"
@@ -180,8 +181,10 @@ dev = [
       "Bash(git log:*)",
       "Bash(git init)",
       "Bash(git checkout:*)",
+      "Bash(git remote:*)",
       "Bash(curl:*)",
       "Bash(./scripts/start.sh:*)",
+      "Bash(chmod:*)",
       "Bash(rm:*)",
       "Bash(mv:*)",
       "Bash(cp:*)",
@@ -218,9 +221,11 @@ git commit -m "chore(foundation): bootstrap repo with gitignore, workspace, clau
 
 - [ ] **Step 1: Create `backend/pyproject.toml`**
 
+Note: workspace-member package names (`temporal-demo-template-backend`, `temporal-demo-template-workflows`) are STATIC — `{{slug}}` placeholders would violate PEP 508 (curly braces aren't valid in package names) and break uv parsing. These names are internal coordination only — the architect-facing demo never references them, so static is fine. Banking uses the same pattern (`banking-demo-backend` etc.). Only `{{display_name}}` (description) and `{{app_pkg}}` / `{{APP_PREFIX}}` (script entry, package directory) are placeholders.
+
 ```toml
 [project]
-name = "{{slug}}-backend"
+name = "temporal-demo-template-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "{{display_name}} FastAPI backend"
@@ -268,17 +273,24 @@ Substitutions:
 - The settings shape (`scenario`, `presentation_mode`) → keep as `scenario: str` and `presentation_mode: bool`; wizard expands later
 
 The config module must export at minimum:
-- `class Settings(BaseSettings)` with `scenario` and `presentation_mode` fields
+- `class Settings(BaseModel)` (matching banking's pattern — no env-var-driven settings via pydantic-settings; the template is configured by editing the file or via API) with `scenario: str` and `presentation_mode: bool` fields
 - `state: dict` placeholder for runtime state (the wizard will populate domain-specific state)
 
 - [ ] **Step 5: Smoke test imports**
 
+The directory `backend/src/{{app_pkg}}/` has literal curly braces, so Python imports against `{{app_pkg}}` won't resolve. Skip uv-driven import smoke tests; just AST-parse the new .py files:
+
 ```bash
-uv sync --all-packages 2>&1 | head -20
-uv run --package {{slug}}-backend python -c "from {{app_pkg}} import main; print('ok')"
+python -c "
+import ast
+for f in ['backend/src/{{app_pkg}}/__init__.py', 'backend/src/{{app_pkg}}/main.py', 'backend/src/{{app_pkg}}/config.py']:
+    with open(f) as fh:
+        ast.parse(fh.read())
+        print(f'{f}: ok')
+"
 ```
 
-Expected: `ok` printed. If fails on `{{slug}}` etc., that's expected — the workspace can't resolve placeholder names yet. **Skip this verification until Task 4 puts the API routes in place.** Note this for the executor.
+Expected: every file prints `ok`.
 
 - [ ] **Step 6: Commit**
 
@@ -438,15 +450,17 @@ git commit -m "feat(backend): add models, routes, and SSE event emission"
 
 - [ ] **Step 1: Create `workflows/python/pyproject.toml`**
 
+Same static-name treatment as `backend/pyproject.toml` (Task 2): package names are static (`temporal-demo-template-workflows` and the dependency on `temporal-demo-template-backend`). Only `{{display_name}}` and `{{workflows_pkg}}` are placeholders.
+
 ```toml
 [project]
-name = "{{slug}}-workflows"
+name = "temporal-demo-template-workflows"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "{{display_name}} Temporal workflows and worker"
 dependencies = [
     "temporalio>=1.9",
-    "{{slug}}-backend",
+    "temporal-demo-template-backend",
     "aiohttp>=3.9",
     "cryptography>=44.0",
 ]
@@ -817,16 +831,18 @@ git commit -m "feat(workflows): add dynamic scenarios workflow with three demo m
 
 **Reference:** `/Users/mjones/Source/banking-app-temporal-demo/docker/`
 
+**Naming convention reminder:** uv-workspace member names are STATIC (`temporal-demo-template-backend`, `temporal-demo-template-workflows`). Where banking writes `banking-demo-backend`, the template writes `temporal-demo-template-backend` — NOT `{{slug}}-backend`. The wizard renames these to slug-prefixed forms (e.g., `claims-demo-backend`) during Phase 4.
+
 - [ ] **Step 1: Copy and adapt `backend.Dockerfile` from banking**
 
 Substitutions:
-- `banking-demo-backend` → `{{slug}}-backend`
+- `banking-demo-backend` → `temporal-demo-template-backend` (static)
 - Otherwise verbatim (Python 3.13-slim base, uv install, COPY backend/ + workflows/python/, `uv sync --frozen --no-dev`, CMD runs `server` script)
 
 - [ ] **Step 2: Copy and adapt `worker-python.Dockerfile` from banking**
 
 Substitutions:
-- `banking-demo-workflows` → `{{slug}}-workflows`
+- `banking-demo-workflows` → `temporal-demo-template-workflows` (static)
 - Otherwise verbatim
 
 - [ ] **Step 3: Copy `frontend.Dockerfile` from banking**
@@ -893,9 +909,9 @@ git commit -m "feat(docker): add dormant multi-language worker Dockerfiles"
 - [ ] **Step 1: Copy and adapt `docker-compose.yml` from banking**
 
 Substitutions:
-- `banking-demo-backend`/`banking-demo-workflows` Docker image names → `{{slug}}-backend`/`{{slug}}-workflows`
+- `banking-demo-backend`/`banking-demo-workflows` Docker image names → `temporal-demo-template-backend`/`temporal-demo-template-workflows` (static; wizard renames in Phase 4)
 - `BANKING_ENCRYPT` → `{{APP_PREFIX}}_ENCRYPT`
-- Container names (e.g., `banking-backend`) → `{{slug}}-backend`
+- Container names (e.g., `banking-backend`) → `temporal-demo-template-backend` (static; wizard renames)
 
 Keep:
 - The `codec-server` service under `profiles: ["encrypt"]`
@@ -923,8 +939,8 @@ git commit -m "feat(docker): add docker-compose with codec-server profile"
 
 Substitutions:
 - All occurrences of "Banking" / "banking" in user-facing strings → `"{{display_name}}"` / `"{{slug}}"`
-- `banking-demo-backend` → `{{slug}}-backend`
-- `banking-demo-workflows` → `{{slug}}-workflows`
+- `banking-demo-backend` → `temporal-demo-template-backend` (static — wizard renames in Phase 4)
+- `banking-demo-workflows` → `temporal-demo-template-workflows` (static)
 - `BANKING_ENCRYPT` → `{{APP_PREFIX}}_ENCRYPT`
 - `BANKING_BACKEND_URL` → `{{APP_PREFIX}}_BACKEND_URL`
 - `banking_workflows.codec_server` → `{{workflows_pkg}}.codec_server`
@@ -2169,6 +2185,19 @@ Tokens (case-sensitive):
 After substitution, also rename the package directories:
 - `mv backend/src/{{app_pkg}}` → `mv backend/src/<actual_app_pkg>`
 - `mv workflows/python/src/{{workflows_pkg}}` → `mv workflows/python/src/<actual_workflows_pkg>`
+
+### Step 1b — Rename static workspace package names
+
+The template ships static uv-workspace member names (`temporal-demo-template-backend`, `temporal-demo-template-workflows`, `temporal-demo-template-workspace`). Rename them across the tree to slug-prefixed forms. Same scan rules as Step 1, same skip rules.
+
+Renames (case-sensitive, longest-first to avoid partial matches):
+- `temporal-demo-template-workspace` → `<slug>-workspace` (e.g., `claims-demo-workspace`)
+- `temporal-demo-template-workflows` → `<slug>-workflows`
+- `temporal-demo-template-backend` → `<slug>-backend`
+
+Files affected: `pyproject.toml` (root), `backend/pyproject.toml`, `workflows/python/pyproject.toml`, all `Dockerfile`s, `docker-compose.yml`, `scripts/start.sh`, `uv.lock` (regenerate via `uv lock` instead of editing in place).
+
+After renames, run `uv lock` to refresh the lockfile against the new names.
 
 ## Step 2 — Replace placeholder workflow with the designed workflow
 
