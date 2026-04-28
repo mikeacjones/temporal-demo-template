@@ -40,7 +40,8 @@ def build_codec_server() -> web.Application:
         fn: Callable[[Iterable[Payload]], Awaitable[List[Payload]]],
         req: web.Request,
     ) -> web.Response:
-        assert req.content_type == "application/json"
+        if req.content_type != "application/json":
+            raise web.HTTPUnsupportedMediaType(reason="Expected application/json")
         payloads = json_format.Parse(await req.read(), Payloads())
         payloads = Payloads(payloads=await fn(payloads.payloads))
         resp = await cors_options(req)

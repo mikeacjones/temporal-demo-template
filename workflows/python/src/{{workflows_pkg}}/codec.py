@@ -10,8 +10,9 @@ from temporalio.api.common.v1 import Payload
 from temporalio.converter import PayloadCodec
 
 # Demo only — DO NOT use in production. Use a proper key management system.
-DEFAULT_KEY = b"banking-demo-encryption-key-32b!"
-DEFAULT_KEY_ID = "banking-demo-key"
+# The key ID below appears in payload metadata visible in the Temporal UI.
+DEFAULT_KEY = b"temporal-demo-encryption-key-32b"
+DEFAULT_KEY_ID = "demo-key"
 
 
 class EncryptionCodec(PayloadCodec):
