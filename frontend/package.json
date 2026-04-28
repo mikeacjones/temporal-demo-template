@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "python ../scripts/build-workflow-code.py",
+    "predev": "test -f ../scripts/build-workflow-code.py && python3 ../scripts/build-workflow-code.py || echo 'workflow-code codegen skipped (script missing)'",
     "dev": "vite",
-    "prebuild": "python ../scripts/build-workflow-code.py",
+    "prebuild": "test -f ../scripts/build-workflow-code.py && python3 ../scripts/build-workflow-code.py || echo 'workflow-code codegen skipped (script missing)'",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
