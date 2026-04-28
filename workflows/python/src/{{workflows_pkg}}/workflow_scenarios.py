@@ -14,15 +14,24 @@ with workflow.unsafe.imports_passed_through():
     from .shared_objects import WorkflowInput, WorkflowOutput, WorkflowStatus
 
 
-@workflow.defn(name="GenericWorkflowScenarios", dynamic=True)
+@workflow.defn(dynamic=True)
 class GenericWorkflowScenarios:
-    """Routes to scenario-specific behavior based on workflow type name."""
+    """Routes to scenario-specific behavior based on workflow type name.
+
+    `dynamic=True` registers this class as the catch-all handler for any
+    workflow type name that doesn't match a statically-registered class
+    (e.g., GenericWorkflow). Scenario routing below is case-sensitive and
+    intentionally narrow; unknown scenario names raise ValueError so a
+    typo in the caller surfaces as a failed workflow rather than silent
+    misrouting.
+    """
 
     def __init__(self) -> None:
         self._status = WorkflowStatus(step="pending")
 
     @workflow.run
     async def run(self, args: list) -> WorkflowOutput:
+        self._status = WorkflowStatus(step="running")
         scenario = workflow.info().workflow_type
         input = WorkflowInput.model_validate(args[0]) if args else WorkflowInput(payload={})
 
