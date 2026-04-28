@@ -75,6 +75,7 @@ async def event_stream(workflow_id: str):
                     "event": "workflow_complete",
                     "data": json.dumps({"final_status": "done"}),
                 }
+                event_queues.pop(workflow_id, None)
                 return
 
             if status == "failed":
@@ -82,8 +83,10 @@ async def event_stream(workflow_id: str):
                     "event": "workflow_complete",
                     "data": json.dumps({"final_status": "failed"}),
                 }
+                event_queues.pop(workflow_id, None)
                 return
 
         except asyncio.TimeoutError:
             yield {"event": "timeout", "data": json.dumps({"timeout": True})}
+            event_queues.pop(workflow_id, None)
             return

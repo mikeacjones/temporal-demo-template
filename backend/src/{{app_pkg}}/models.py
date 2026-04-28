@@ -36,3 +36,9 @@ class StatusResponse(BaseModel):
     workflow_id: str
     status: str
     detail: dict | None = None
+
+
+class InternalEmitRequest(BaseModel):
+    """Body accepted by POST /api/internal/emit."""
+    workflow_id: str
+    event: WorkflowEvent
