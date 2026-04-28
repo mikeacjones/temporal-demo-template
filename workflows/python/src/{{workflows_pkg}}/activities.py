@@ -31,7 +31,13 @@ async def emit_event(
     error: str | None = None,
     detail: str | None = None,
 ) -> None:
-    """POST a workflow event to the backend's /api/internal/emit endpoint."""
+    """POST a workflow event to the backend's /api/internal/emit endpoint.
+
+    Fire-and-forget: failures are logged via temporalio.activity.logger and
+    swallowed so a flaky backend never causes the *domain* activity to retry
+    just because progress reporting failed. The wizard's Phase 4 rewrite
+    should preserve this behavior.
+    """
     body = {
         "workflow_id": workflow_id,
         "event": {
@@ -44,9 +50,12 @@ async def emit_event(
             "timestamp": datetime.now(tz=timezone.utc).isoformat(),
         },
     }
-    async with aiohttp.ClientSession() as session:
-        async with session.post(f"{BACKEND_URL}/api/internal/emit", json=body) as resp:
-            resp.raise_for_status()
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(f"{BACKEND_URL}/api/internal/emit", json=body) as resp:
+                resp.raise_for_status()
+    except Exception as exc:  # pragma: no cover — fire-and-forget
+        activity.logger.warning("emit_event failed: %s", exc)
 
 
 class GenericActivities:

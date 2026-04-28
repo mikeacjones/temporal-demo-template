@@ -23,7 +23,10 @@ class GenericWorkflow:
 
     @workflow.run
     async def run(self, input: WorkflowInput) -> WorkflowOutput:
+        self._status = WorkflowStatus(step="step_one", progress=0.5)
         # step:step_one
+        # TODO(wizard Phase 4): replace input.payload with a typed domain
+        # input. The wizard rewrites both this file and shared_objects.py.
         await workflow.execute_activity(
             GenericActivities.do_step,
             input.payload,
