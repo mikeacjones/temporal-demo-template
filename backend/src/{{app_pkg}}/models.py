@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-StepStatus = Literal["pending", "running", "done", "retrying", "failed"]
+StepStatus = Literal["pending", "running", "completed", "retrying", "failed"]
 
 
 class WorkflowEvent(BaseModel):
