@@ -1,0 +1,206 @@
+#!/bin/bash
+set -e
+
+# {{display_name}} — Launcher
+# Usage: ./scripts/start.sh [--encrypt] [--cloud-env <path>]
+#
+# Prefers Docker for backend/worker/frontend.
+# Falls back to running everything locally if Docker isn't available.
+#
+# With --cloud-env: worker and backend connect to Temporal Cloud (no local server).
+# Without: starts a local Temporal dev server.
+#
+# Options:
+#   --encrypt              Enable AES-GCM payload encryption + codec server
+#   --cloud-env <path>     Load Temporal Cloud connection settings from env file
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+MISSING=()
+ENCRYPT=""
+CLOUD_ENV=""
+
+# -- Parse flags --
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --encrypt) ENCRYPT=1; shift ;;
+    --cloud-env)
+      CLOUD_ENV="$2"
+      if [ -z "$CLOUD_ENV" ] || [ ! -f "$CLOUD_ENV" ]; then
+        echo "Error: --cloud-env requires a path to an existing env file"
+        exit 1
+      fi
+      shift 2
+      ;;
+    *) echo "Unknown option: $1"; exit 1 ;;
+  esac
+done
+
+# -- Check prerequisites --
+if [ -z "$CLOUD_ENV" ]; then
+  command -v temporal >/dev/null 2>&1 || MISSING+=("temporal CLI  — brew install temporal")
+fi
+
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  MODE="docker"
+else
+  command -v uv >/dev/null 2>&1 || MISSING+=("uv           — https://docs.astral.sh/uv/")
+  command -v npm >/dev/null 2>&1 || MISSING+=("node/npm     — https://nodejs.org/")
+  MODE="local"
+fi
+
+if [ ${#MISSING[@]} -gt 0 ]; then
+  echo "Missing required tools:"
+  echo ""
+  for m in "${MISSING[@]}"; do
+    echo "  x $m"
+  done
+  echo ""
+  echo "Install the above and try again."
+  exit 1
+fi
+
+# -- Load cloud env if specified --
+CLOUD_VARS=""
+if [ -n "$CLOUD_ENV" ]; then
+  # Source the env file to get variables, filtering comments and blanks
+  set -a
+  source "$CLOUD_ENV"
+  set +a
+  # Build env string for passing to subprocesses
+  CLOUD_VARS="$(grep -v '^#' "$CLOUD_ENV" | grep -v '^$' | grep '=' | xargs)"
+fi
+
+cd "$ROOT_DIR"
+PIDS=()
+
+cleanup() {
+  echo ""
+  echo "Shutting down..."
+  if [ "$MODE" = "docker" ]; then
+    docker compose --profile encrypt down --remove-orphans 2>/dev/null || true
+  fi
+  for pid in "${PIDS[@]}"; do
+    kill "$pid" 2>/dev/null || true
+  done
+  wait 2>/dev/null
+  echo "Done."
+  exit 0
+}
+trap cleanup SIGINT SIGTERM
+
+echo "======================================"
+echo "  {{display_name}} Launcher"
+if [ -n "$CLOUD_ENV" ]; then
+  echo "  (Temporal Cloud: $TEMPORAL_NAMESPACE)"
+fi
+if [ "$ENCRYPT" = "1" ]; then
+  echo "  (encryption enabled)"
+fi
+echo "======================================"
+echo ""
+
+# -- Clean up stale containers --
+if [ "$MODE" = "docker" ]; then
+  docker compose --profile encrypt down --remove-orphans 2>/dev/null || true
+fi
+
+# -- Start Temporal dev server (only when NOT using Cloud) --
+if [ -z "$CLOUD_ENV" ]; then
+  echo "Starting Temporal dev server..."
+  temporal server start-dev --log-level warn --db-filename "/tmp/{{slug}}-temporal-$$.db" &
+  PIDS+=($!)
+
+  echo "Waiting for Temporal..."
+  for i in $(seq 1 15); do
+    if temporal operator namespace describe default >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+
+  # Register search attribute for Advanced Visibility scenario
+  echo "Registering search attributes..."
+  temporal operator search-attribute create --name Step --type Keyword 2>/dev/null || true
+else
+  echo "Connecting to Temporal Cloud at $TEMPORAL_ADDRESS..."
+fi
+
+# -- Build the banner --
+build_banner() {
+  echo ""
+  echo "======================================"
+  echo "  {{display_name}} is running!"
+  echo ""
+  echo "  App:        http://localhost:5173"
+  echo "  API:        http://localhost:8000"
+  if [ -n "$CLOUD_ENV" ]; then
+    echo "  Temporal:   $TEMPORAL_ADDRESS"
+    echo "  Namespace:  $TEMPORAL_NAMESPACE"
+  else
+    echo "  Temporal:   http://localhost:8233"
+  fi
+  if [ "$ENCRYPT" = "1" ]; then
+    echo ""
+    echo "  Encryption: ON (AES-GCM)"
+    echo "  Codec:      http://localhost:8081"
+    echo "              (set as codec endpoint in Temporal UI)"
+  fi
+  echo ""
+  echo "  Ctrl+C to stop $1"
+  echo "======================================"
+}
+
+# =============================================
+if [ "$MODE" = "docker" ]; then
+# =============================================
+
+  DOCKER_PROFILES=""
+  if [ "$ENCRYPT" = "1" ]; then
+    DOCKER_PROFILES="--profile encrypt"
+  fi
+
+  echo "Starting Docker containers..."
+  {{APP_PREFIX}}_ENCRYPT="${ENCRYPT}" docker compose $DOCKER_PROFILES up --build -d
+
+  build_banner "everything"
+
+  while true; do sleep 1; done
+
+# =============================================
+else
+# =============================================
+
+  echo "Installing dependencies..."
+  uv sync --all-packages --quiet 2>/dev/null || uv sync --all-packages
+  (cd frontend && npm install --silent 2>/dev/null) || (cd frontend && npm install)
+
+  echo "Starting backend..."
+  uv run --package temporal-demo-template-backend server &
+  PIDS+=($!)
+
+  echo "Waiting for backend..."
+  for i in $(seq 1 15); do
+    if curl -s http://localhost:8000/api/health >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+
+  echo "Starting worker..."
+  {{APP_PREFIX}}_ENCRYPT="${ENCRYPT}" {{APP_PREFIX}}_BACKEND_URL=http://localhost:8000 uv run --package temporal-demo-template-workflows worker &
+  PIDS+=($!)
+
+  if [ "$ENCRYPT" = "1" ]; then
+    echo "Starting codec server on :8081..."
+    uv run python -m {{workflows_pkg}}.codec_server &
+    PIDS+=($!)
+  fi
+
+  echo "Starting frontend..."
+  (cd "$ROOT_DIR/frontend" && npm run dev -- --open) &
+  PIDS+=($!)
+
+  build_banner "all services"
+
+  wait
+fi
