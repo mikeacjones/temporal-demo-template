@@ -5,7 +5,7 @@ COPY workflows/go/ .
 RUN go mod download
 RUN CGO_ENABLED=0 go build -o /worker ./cmd/worker/
 
-FROM alpine:latest
+FROM alpine:3.21
 COPY --from=build /worker /worker
 
 CMD ["/worker"]
