@@ -38,7 +38,8 @@ async def build_client() -> Client:
 
     # Prefer API key auth
     if api_key:
-        print(f"Using API key auth ({api_key[:4]}...{api_key[-4:]})")
+        masked = f"{api_key[:4]}...{api_key[-4:]}" if len(api_key) > 8 else "***"
+        print(f"Using API key auth ({masked})")
         print(f"  Address:   {address}")
         print(f"  Namespace: {namespace}")
         kwargs["api_key"] = api_key
@@ -69,8 +70,10 @@ async def run_worker(client: Client | None = None) -> None:
     worker = Worker(
         client,
         task_queue=task_queue,
-        # wizard: also register GenericWorkflowScenarios from .workflow_scenarios
-        # once Task 8 lands. Banking's worker registers both classes.
+        # wizard: when Task 8's workflow_scenarios.py lands, add the import
+        #   from .workflow_scenarios import GenericWorkflowScenarios
+        # at the top of this file, then append GenericWorkflowScenarios to
+        # the workflows list below. Banking's worker registers both classes.
         workflows=[GenericWorkflow],
         activities=[activities.do_step],
     )
@@ -83,7 +86,16 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(filename)s:%(lineno)s | %(message)s",
     )
-    asyncio.run(run_worker())
+    try:
+        asyncio.run(run_worker())
+    except KeyboardInterrupt:
+        # Allow Ctrl+C to exit cleanly. The Temporal SDK Worker drains
+        # in-flight activities on cancellation; asyncio.run propagates the
+        # CancelledError raised by KeyboardInterrupt before closing the
+        # loop, so the drain attempt is best-effort. Demos with longer
+        # activities should consider switching to `async with worker:` and
+        # a signal-driven shutdown event for a guaranteed clean drain.
+        print("Worker stopped.")
 
 
 if __name__ == "__main__":
