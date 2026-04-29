@@ -1,7 +1,7 @@
 # Temporal Demo Template
 
-A reusable starter for building banking-grade Temporal demo apps with a
-Claude Code-driven scaffolding wizard.
+A reusable starter for building Temporal demo apps with a
+Claude Code-driven scaffolding wizard. Uses a phone UI and code-walkthrough-highlight.
 
 ## What this is
 
